@@ -1,0 +1,24 @@
+# Compiled Fortran objects and modules
+*.o
+*.mod
+*.smod
+
+# Linked executable
+boutnp
+
+# Run outputs: logs, checkpoints, and movie/visualization files
+*.out
+*.h5
+*.xmf
+continua_grid.dat
+flowmov/*
+!flowmov/.gitkeep
+vtkfiles/*
+!vtkfiles/.gitkeep
+
+# Scheduler logs (job.sbatch writes job.o<jobid>)
+job.o*
+
+# Editor and backup files
+*~
+*.save
