@@ -1,7 +1,7 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !                                                         ! 
 !    FILE: CalcVorticity.F90                              !
-!    CONTAINS: subroutine CalcMaxCFL                      !
+!    CONTAINS: subroutine CalcVorticity                   !
 !                                                         ! 
 !    PURPOSE: Calculates the vorticity modulus and        !
 !     stores it in enstro array                           !

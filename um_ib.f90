@@ -41,7 +41,7 @@
                 nz=nk-1
                 ny=nj-1
                 nx=ni
-                niff = ni-1 !marcoooo
+                niff = ni-1
                 njff = nj-1
                 nkff = nk-1
                 allocate(ibcell1(nx,ny,nz),ibpoint(nx,ny,nz),xp(nx,ny),yp(nx,ny),zp(nz))

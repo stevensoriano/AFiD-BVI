@@ -3,8 +3,7 @@
 !    FILE: ReadInputFile.F90                              !
 !    CONTAINS: subroutine ReadInputFile                   !
 !                                                         ! 
-!    PURPOSE: Read parameters from bou.in file            !
-!     and pert.in file                                    !
+!    PURPOSE: Read parameters from the bou.in file        !
 !                                                         !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 

@@ -3,7 +3,7 @@
 !    FILE: ReadMLSInput.F90                               !
 !    CONTAINS: subroutine ReadMLSInput                    !
 !                                                         ! 
-!    PURPOSE: Read parameters from pert.in file           !
+!    PURPOSE: Read parameters from the mlspart.in file    !
 !                                                         !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
