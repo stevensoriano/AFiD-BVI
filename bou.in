@@ -8,9 +8,9 @@
  1.0e+3 1e-6       1e-2      1.2
  TSTA  STAREAD
  0.0    0
- TL         EPSSTAR       KFMAX
+ TL         EPSSTAR       KFMAX   (random forcing; EPSSTAR=0 disables it)
  8.48e-2    0.0           2.3
- IDTV(0=dt fisso,1=var.)     DTMAX(per dt var.)   CFLLIM(per dt fisso)
+ IDTV(0=fixed dt,1=variable)  DTMAX(variable dt)   CFLLIM(fixed dt)
    1                         2e-3                1.0
  MOVIE   DUMPMOVIET
    1       0.1
