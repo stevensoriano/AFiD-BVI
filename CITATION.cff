@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the article referenced under preferred-citation."
+type: software
+title: AFiD-BVI
+authors:
+  - family-names: Soriano
+    given-names: Steven
+repository-code: "https://github.com/stevensoriano/AFiD-BVI"
+license: MIT
+keywords:
+  - direct numerical simulation
+  - blade-vortex interaction
+  - vortex dynamics
+  - immersed boundary method
+  - computational fluid dynamics
+preferred-citation:
+  type: article
+  title: Direct numerical simulations of a cylinder cutting a vortex
+  authors:
+    - family-names: Soriano
+      given-names: Steven
+    - family-names: Ostilla-Mónico
+      given-names: Rodolfo
+  journal: Physical Review Fluids
+  volume: 9
+  issue: "5"
+  start: "054701"
+  month: 5
+  year: 2024
+  publisher:
+    name: American Physical Society
+  doi: 10.1103/PhysRevFluids.9.054701
+  url: "https://link.aps.org/doi/10.1103/PhysRevFluids.9.054701"
