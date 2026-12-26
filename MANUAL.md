@@ -396,7 +396,7 @@ Written only at the end of a successful run (by `QuitRoutine`, and by
 |------|----------|
 | `continua_vx.h5`, `continua_vy.h5`, `continua_vz.h5`, `continua_pr.h5` | Full 3-D velocity components and pressure. |
 | `continua_master.h5` | Reynolds number and grid coordinates. (Its `Pr` entry is vestigial and not meaningful — the variable is never set by this code.) |
-| `continua_qvort.h5`, `continua_enst.h5` | Q-criterion and vorticity-magnitude fields, for post-processing. |
+| `continua_qvort.h5`, `continua_enst.h5` | Q-criterion, Q = ½(‖Ω‖² − ‖S‖²), in dataset `qtens`, and vorticity magnitude in dataset `enst`, both at cell centers, for post-processing. Q files written before the December 2026 correction of `CalcWriteQ.F90` weighted the cross-derivative terms wrongly and should be regenerated. |
 | `continua_grid.dat` | Grid dimensions and the final simulation time (plain text). |
 | `continua_bcoefs.h5` | Random-forcing coefficients (needed to continue runs with `EPSSTAR` > 0). |
 | `contstr/str1_00001_resta.dat` | Body node positions/velocities/accelerations (the body checkpoint; the suffix `resta` is hardcoded in `mkmov_str.F90`). |

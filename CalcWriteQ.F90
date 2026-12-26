@@ -55,41 +55,52 @@
           ip=ipv(ic)
           im=imv(ic)
 
-          dvxx1=vx(ip,jc,kc)-vx(ic,jc,kc)
+!     Velocity gradient at the cell center: dvAxB is d(vA)/d(xB).
+!     The diagonal terms are differences across the cell. The
+!     cross terms average the staggered velocity to the centers of
+!     the two neighboring cells and difference those, as in
+!     CalcVorticity.
 
-          dvxx2=(vx(ic,jp,kc)+vx(ip,jp,kc))- &
-                (vx(ic,jm,kc)+vx(ip,jm,kc))*0.25d0
+          dvxx1=(vx(ip,jc,kc)-vx(ic,jc,kc))*dx1
 
-          dvxx3=(vx(ic,jc,kp)+vx(ip,jc,kp))- &
-                (vx(ic,jc,km)+vx(ip,jc,km))*0.25d0
+          dvxx2=((vx(ic,jp,kc)+vx(ip,jp,kc))- &
+                 (vx(ic,jm,kc)+vx(ip,jm,kc)))*0.25d0*dx2
 
-
-          dvyx1=(vy(ip,jc,kc)+vy(ip,jp,kc))- &
-                (vy(im,jc,kc)+vy(im,jp,kc))*0.25d0
-
-          dvyx2=vy(ic,jp,kc)-vy(ic,jc,kc)
-
-          dvyx3=(vy(ic,jc,kp)+vy(ic,jp,kp))- &
-                (vy(ic,jc,km)+vy(ic,jp,km))*0.25d0
-
-          dvzx1=(vz(ip,jc,kc)+vz(ip,jc,kp))- &
-                (vz(im,jc,kc)+vz(im,jc,kp))*0.25d0
+          dvxx3=((vx(ic,jc,kp)+vx(ip,jc,kp))- &
+                 (vx(ic,jc,km)+vx(ip,jc,km)))*0.25d0*dx3
 
 
-          dvzx2=(vz(ic,jp,kc)+vz(ic,jp,kp))- &
-                (vz(ic,jm,kc)+vz(ic,jm,kp))*0.25d0
+          dvyx1=((vy(ip,jc,kc)+vy(ip,jp,kc))- &
+                 (vy(im,jc,kc)+vy(im,jp,kc)))*0.25d0*dx1
 
-          dvzx3=vz(ic,jc,kp)-vz(ic,jc,kc)
+          dvyx2=(vy(ic,jp,kc)-vy(ic,jc,kc))*dx2
 
-          strn=dvxx1**2.0+dvyx2**2.0+dvzx3**2.0 + &
-           0.25*((dvyx1+dvxx2)**2.0+(dvzx1+dvxx3)**2.0 &
-             +(dvyx3+dvzx2)**2.0)
+          dvyx3=((vy(ic,jc,kp)+vy(ic,jp,kp))- &
+                 (vy(ic,jc,km)+vy(ic,jp,km)))*0.25d0*dx3
+
+
+          dvzx1=((vz(ip,jc,kc)+vz(ip,jc,kp))- &
+                 (vz(im,jc,kc)+vz(im,jc,kp)))*0.25d0*dx1
+
+          dvzx2=((vz(ic,jp,kc)+vz(ic,jp,kp))- &
+                 (vz(ic,jm,kc)+vz(ic,jm,kp)))*0.25d0*dx2
+
+          dvzx3=(vz(ic,jc,kp)-vz(ic,jc,kc))*dx3
+
+!     strn = S_ij S_ij and omeg = W_ij W_ij, with S and W the
+!     symmetric and antisymmetric parts of the velocity gradient.
+!     Each off-diagonal pair appears twice in the sums, which
+!     gives the factor 0.5.  Q = 0.5*(omeg-strn)
+
+          strn=dvxx1**2+dvyx2**2+dvzx3**2 + &
+           0.5d0*((dvyx1+dvxx2)**2+(dvzx1+dvxx3)**2 &
+             +(dvyx3+dvzx2)**2)
 
           omeg= &
-           0.25*((dvyx1-dvxx2)**2.0+(dvzx1-dvxx3)**2.0 &
-             +(dvyx3-dvzx2)**2.0)
+           0.5d0*((dvyx1-dvxx2)**2+(dvzx1-dvxx3)**2 &
+             +(dvyx3-dvzx2)**2)
 
-          qtens(ic,jc,kc)=0.5*(omeg-strn)*dx1*dx1
+          qtens(ic,jc,kc)=0.5d0*(omeg-strn)
 
           enstar(ic,jc,kc)=sqrt(vorx(ic,jc,kc)**2.+vory(ic,jc,kc)**2. & 
                +vorz(ic,jc,kc)**2.)
