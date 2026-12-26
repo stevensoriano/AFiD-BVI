@@ -11,6 +11,22 @@ formulation. It was developed to study the interaction of a thin cylinder
 (wire) cutting through a columnar vortex tube at normal incidence, as described
 in [Soriano & Ostilla-Mónico (2024)](#citing-this-work).
 
+![A wire cutting a vortex tube in the weak vortex regime](docs/images/q_weak_vortex_ip0p25_re1000.png)
+
+*Weak vortex regime ($Re_\Gamma = 1000$, $I_P = 0.25$, the default case of this
+repository): volume rendering of $Q$ over time. Blue marks strongly positive
+$Q$; the wire is the solid black object. The tube deforms and carries axial
+waves but stays coherent.*
+
+![A wire cutting a vortex tube in the strong vortex regime](docs/images/q_strong_vortex_ip0p05_re1000.png)
+
+*Strong vortex regime ($Re_\Gamma = 1000$, $I_P = 0.05$): the same rendering.
+Vorticity shed from the wire wraps around the tube, and little of the tube
+remains after the wire has passed.*
+
+Both figures are from Soriano & Ostilla-Mónico, *Phys. Rev. Fluids* **9**,
+054701 (2024).
+
 ## Physical problem
 
 The code simulates normal blade-vortex interaction: a cylinder of diameter $D$
