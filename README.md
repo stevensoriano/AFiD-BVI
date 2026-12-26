@@ -81,11 +81,14 @@ are present but disabled in the default configuration.
 
 The default configuration in `bou.in` and `mlspart.in` corresponds to the
 $I_P = 0.25$, $Re_\Gamma = 1000$ weak-vortex case of Soriano & Ostilla-Mónico
-(2024), with a cylinder of diameter $0.1$ and length $8$ ($T \approx 1.05$) on a
-$624 \times 624 \times 1872$ grid. The shipped inputs differ slightly from the
-numbers stated in the paper: they give $T \approx 1.05$ and a
-$31.6\sigma_0 \times 31.6\sigma_0 \times 94.7\sigma_0$ domain, while the paper
-states $T = 0.95$ and $30\sigma_0 \times 30\sigma_0 \times 90\sigma_0$.
+(2024), with a cylinder of diameter $D = 0.1$ and length $8$ on a
+$624 \times 624 \times 1872$ grid. The vortex core radius is
+$\sigma_0 = 0.095 = 0.95D$, so $T = D/\sigma_0 \approx 1.05$, which the paper
+rounds to $T \approx 1$. The paper quotes lengths with $D \approx \sigma_0$: its
+$30\sigma_0 \times 30\sigma_0 \times 90\sigma_0$ domain is the
+$3 \times 3 \times 9$ box used here, which is $30D \times 30D \times 90D$.
+The [manual](MANUAL.md#input-parameters-and-dimensionless-groups) maps the
+paper's numbers to the inputs.
 
 ## Building
 

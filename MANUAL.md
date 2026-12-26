@@ -36,10 +36,16 @@ as follows:
 - $Re_c = V D / \nu = 0.419 \times 0.1 \times 1000 \approx 42$
 
 This is the $I_P = 0.25$, $Re_\Gamma = 1000$ weak-vortex-regime case of the paper.
-The shipped inputs differ slightly from the numbers stated in the paper, which
-gives $T = 0.95$ ($Re_c = 37.8$), a $30\sigma_0 \times 30\sigma_0 \times 90\sigma_0$
-domain, and a travel of $10\sigma_0$ before the cylinder reaches the vortex axis
-($9.5\sigma_0$ here).
+The paper takes $D \approx \sigma_0$ ($T \approx 1$) when it quotes lengths, so
+its numbers map to these inputs as follows:
+
+| Quantity | Paper | These inputs |
+|----------|-------|--------------|
+| Domain | $30\sigma_0 \times 30\sigma_0 \times 90\sigma_0$ | $3 \times 3 \times 9$, which is $30D \times 30D \times 90D$ or $31.6\sigma_0 \times 31.6\sigma_0 \times 94.7\sigma_0$ |
+| Travel to the vortex axis | $10\sigma_0$ | 0.9, which is $9D$ or $9.5\sigma_0$ |
+| Cylinder and core sizes | $D = 0.95\sigma_0$, $T = 0.95$ | $D = 0.1$ and $\sigma_0 = 0.095$, so $\sigma_0/D = 0.95$ and $D/\sigma_0 \approx 1.05$ |
+| $Re_c$ | 37.8 | $VD/\nu \approx 42$; $Re_\Gamma I_P/(2\pi) \times 0.95 = 37.8$ |
+| Time stamps | $t\Gamma/D^2$ | 100 times the code time, since $\Gamma = 1$ and $D = 0.1$ |
 
 To simulate other cases, adjust `VORTSPEED` ($V$) and `REN` ($Re_\Gamma$). For
 example, for $I_P = 0.05$ at $Re_\Gamma = 1000$:
@@ -396,7 +402,7 @@ Written only at the end of a successful run (by `QuitRoutine`, and by
 |------|----------|
 | `continua_vx.h5`, `continua_vy.h5`, `continua_vz.h5`, `continua_pr.h5` | Full 3-D velocity components and pressure. |
 | `continua_master.h5` | Reynolds number and grid coordinates. (Its `Pr` entry is vestigial and not meaningful — the variable is never set by this code.) |
-| `continua_qvort.h5`, `continua_enst.h5` | Q-criterion, Q = ½(‖Ω‖² − ‖S‖²), in dataset `qtens`, and vorticity magnitude in dataset `enst`, both at cell centers, for post-processing. Q files written before the December 2026 correction of `CalcWriteQ.F90` weighted the cross-derivative terms wrongly and should be regenerated. |
+| `continua_qvort.h5`, `continua_enst.h5` | Q-criterion in dataset `qtens` and vorticity magnitude in dataset `enst`, both at cell centers, for post-processing. Q is written as ½(‖Ω‖² − ‖S‖²), with Ω and S the rotation and strain-rate tensors; this is half the Q defined in the paper. A `continua_qvort.h5` written by a build from before commit `b628561` does not hold a valid Q and should be regenerated from the checkpoint. |
 | `continua_grid.dat` | Grid dimensions and the final simulation time (plain text). |
 | `continua_bcoefs.h5` | Random-forcing coefficients (needed to continue runs with `EPSSTAR` > 0). |
 | `contstr/str1_00001_resta.dat` | Body node positions/velocities/accelerations (the body checkpoint; the suffix `resta` is hardcoded in `mkmov_str.F90`). |
