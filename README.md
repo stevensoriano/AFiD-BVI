@@ -81,8 +81,11 @@ are present but disabled in the default configuration.
 
 The default configuration in `bou.in` and `mlspart.in` corresponds to the
 $I_P = 0.25$, $Re_\Gamma = 1000$ weak-vortex case of Soriano & Ostilla-Mónico
-(2024), with a cylinder of diameter $0.1$ and length $8$ ($T \approx 1$) on a
-$624 \times 624 \times 1872$ grid.
+(2024), with a cylinder of diameter $0.1$ and length $8$ ($T \approx 1.05$) on a
+$624 \times 624 \times 1872$ grid. The shipped inputs differ slightly from the
+numbers stated in the paper: they give $T \approx 1.05$ and a
+$31.6\sigma_0 \times 31.6\sigma_0 \times 94.7\sigma_0$ domain, while the paper
+states $T = 0.95$ and $30\sigma_0 \times 30\sigma_0 \times 90\sigma_0$.
 
 ## Building
 
@@ -127,7 +130,7 @@ then launched with MPI, e.g.:
 mpirun -np 420 ./boutnp
 ```
 
-The number of MPI ranks must not exceed min(`N2M`, `N3M`). `job.sbatch` is a
+The number of MPI ranks must not exceed min(`N2M`, `N3M`/3). `job.sbatch` is a
 Slurm submission template for the default grid. See the
 [manual](MANUAL.md#running-a-simulation) for the produced output files and the
 restart procedure.

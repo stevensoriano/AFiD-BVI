@@ -22,8 +22,8 @@ Please open a GitHub issue and include:
 - Match the style of the file you are editing; do not reformat code wholesale.
 - Changes that affect the numerics should come with evidence that the results
   are unchanged (or improved), e.g. divergence checks and a comparison against
-  the default configuration, which reproduces the $I_P = 0.25$, $Re_\Gamma = 1000$
-  case of the paper.
+  the default configuration, which corresponds to the $I_P = 0.25$,
+  $Re_\Gamma = 1000$ case of the paper.
 - If you add, rename, or remove an input parameter, update the parameter
   reference in [MANUAL.md](MANUAL.md) in the same pull request.
 - Documentation-only improvements are welcome.

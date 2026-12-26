@@ -32,12 +32,21 @@ as follows:
 
 - $I_P = 2\pi \times 0.095 \times 0.419 / 1.0 = 0.25$
 - $Re_\Gamma = 1000$
-- $T = 0.1 / 0.095 \approx 1$
+- $T = 0.1 / 0.095 \approx 1.05$
+- $Re_c = V D / \nu = 0.419 \times 0.1 \times 1000 \approx 42$
 
 This is the $I_P = 0.25$, $Re_\Gamma = 1000$ weak-vortex-regime case of the paper.
+The shipped inputs differ slightly from the numbers stated in the paper, which
+gives $T = 0.95$ ($Re_c = 37.8$), a $30\sigma_0 \times 30\sigma_0 \times 90\sigma_0$
+domain, and a travel of $10\sigma_0$ before the cylinder reaches the vortex axis
+($9.5\sigma_0$ here).
+
 To simulate other cases, adjust `VORTSPEED` ($V$) and `REN` ($Re_\Gamma$). For
 example, for $I_P = 0.05$ at $Re_\Gamma = 1000$:
 $V = I_P \Gamma / (2\pi\sigma_0) = 0.05 / (2\pi \times 0.095) = 0.0838$.
+A slower cylinder also needs a longer run: at this speed it takes about 10.7 time
+units to cover the 0.9 length units to the vortex axis, so the default `TMAX` =
+5.0 must be raised, and `NTST` with it.
 
 ## Code structure
 
@@ -104,7 +113,8 @@ Runge-Kutta scheme; `NSST` = 1 selects second-order Adams-Bashforth
   arrays are distributed as z-slabs and transposed to y-slabs for the
   z-direction implicit solves and FFTs (`mpi_routines.F90`,
   `matrix_transpose.F90`, custom `MPI_ALLTOALLV` routines). The number of MPI
-  ranks must not exceed min(`N2M`, `N3M`).
+  ranks must not exceed min(`N2M`, `N3M`/3), because the halo is three z-planes
+  deep (`lvlhalo` = 3 in `param.F90`).
 - OpenMP directives exist in parts of the code but are disabled in the provided
   Makefile (`-qno-openmp`) and are not maintained; the code should be treated
   as MPI-only.
@@ -119,7 +129,7 @@ Runge-Kutta scheme; `NSST` = 1 selects second-order Adams-Bashforth
 | `CreateGrid.F90` | Uniform periodic grid, wrap-around index arrays, metrics. |
 | `InitArrays.F90` | Allocation of flow, statistics, and forcing arrays. |
 | `CreateInitialConditions.F90` | Lamb-Oseen vortex initial condition (axis along y, $\Gamma = 1$). |
-| `ReadInitCond.F90`, `interp.F90` | Restart from continuation files; optional trilinear interpolation onto a refined grid. |
+| `ReadInitCond.F90`, `interp.F90` | Restart from continuation files; trilinear interpolation of the velocity when the grid has changed. |
 | `InitTimeMarchScheme.F90` | Runge-Kutta / Adams-Bashforth coefficients. |
 | `TimeMarcher.F90` | One time step (see above). |
 | `ExplicitTermsVX/VY/VZ.F90` | Explicit advective terms plus random-force contribution. |
@@ -139,7 +149,7 @@ Runge-Kutta scheme; `NSST` = 1 selects second-order Adams-Bashforth
 | `OpenLogs.F90`, `QuitRoutine.F90` | Log-file handling; orderly shutdown and error reporting. |
 | `DumpMovieFiles.F90`, `write_to_vtk.F90` | Flow-field snapshots (`flowmov/`); body mesh + surface loads in VTK format (`vtkfiles/`). |
 | `mkmov_flo.F90`, `mkmov_str.F90`, `write_3dfield.F90` | Additional writers; only `continua_str1` (body checkpoint, in `mkmov_str.F90`) is called by the current code. |
-| `make_xmf.F`, `make_xmf_hit.F` | Standalone post-processing utilities that generate XDMF wrappers for the HDF5 snapshots (not linked into `boutnp`). |
+| `make_xmf.F`, `make_xmf_hit.F` | Standalone post-processing utilities that generate XDMF wrappers for the HDF5 snapshots (not linked into `boutnp`). `make_xmf_hit.F` is a legacy version with a hardcoded grid and a unit-length domain; use `make_xmf.F`. |
 
 ### Files not compiled into `boutnp`
 
@@ -177,11 +187,11 @@ Line 2 — `NTST TFRAME TPIN TMAX WALLTIMEMAX IRESET`
 
 | Parameter | Meaning |
 |-----------|---------|
-| `NTST` | Maximum number of time steps. |
+| `NTST` | Maximum number of time steps (the loop counter runs from 0 to `NTST`). |
 | `TFRAME` | Legacy frame-numbering interval; only used to number the outputs of the point-particle writer and of inactive movie writers. It does not affect the standard outputs. |
-| `TPIN` | Time interval between runtime checks and time-series output (CFL/divergence checks, `dissipation.out`, `rms_vel.out`, body VTK output). |
+| `TPIN` | Time interval between runtime checks and time-series output (CFL/divergence checks, `dissipation.out`, `rms_vel.out`, body VTK output). If the time step is larger than `TPIN`, these run every step; this happens with the default inputs once dt exceeds `TPIN` = 1e-3 (`DTMAX` is 2e-3), so raise `TPIN` to reduce the number of VTK files. |
 | `TMAX` | Maximum simulation time; on a restart the limit is the restart time plus `TMAX`. |
-| `WALLTIMEMAX` | Maximum wall-clock time in seconds; when exceeded the run shuts down cleanly, writing continuation files. |
+| `WALLTIMEMAX` | Maximum wall-clock time in seconds; when exceeded the run shuts down cleanly, writing continuation files. The default (1650000 s) is far longer than the 24 h limit in `job.sbatch`; set it below the scheduler limit, otherwise the job is killed without writing continuation files. |
 | `IRESET` | 1 = reset the simulation clock to zero on restart (also rewinds the log files), 0 = continue the time axis. |
 
 Line 3 — `XLEN YLEN ZLEN`
@@ -195,8 +205,8 @@ Line 4 — `REN DT RESID CFLMAX`
 | Parameter | Meaning |
 |-----------|---------|
 | `REN` | Circulation Reynolds number $Re_\Gamma = \Gamma/\nu$. Since $\Gamma = 1$, the kinematic viscosity is $\nu = 1/$`REN`. |
-| `DT` | Initial time step (the fixed step when `IDTV` = 0). |
-| `RESID` | Maximum allowed velocity divergence; the run aborts if it is exceeded. |
+| `DT` | The fixed time step when `IDTV` = 0. With `IDTV` = 1 it is replaced by the CFL-based value before the first step. |
+| `RESID` | Maximum allowed velocity divergence, checked every `TPIN`; the run aborts if it is exceeded. |
 | `CFLMAX` | Target CFL number used to set the time step when `IDTV` = 1. |
 
 Line 5 — `TSTA STAREAD` (internal: `tsta`, `starea`)
@@ -204,14 +214,15 @@ Line 5 — `TSTA STAREAD` (internal: `tsta`, `starea`)
 | Parameter | Meaning |
 |-----------|---------|
 | `TSTA` | Time at which statistics collection starts. |
-| `STAREAD` | 1 = read the statistics continuation files (`stafield_data.h5`, `stafield_master.h5`), 0 = start statistics from zero. |
+| `STAREAD` | 1 = read the statistics continuation files (`stafield_data.h5`, `stafield_master.h5`), 0 = start statistics from zero. The stored `Vx_rms` field is not restored by the current code (`InitStats` in `StatRoutines.F90`). |
 
 Line 6 — `TL EPSSTAR KFMAX`
 
 Parameters of the optional random low-wavenumber (HIT-type) forcing
 (`CalcHITRandomForce.F90`), inherited from a homogeneous-isotropic-turbulence
 configuration of the code: `TL` is the forcing time scale, `EPSSTAR` the
-energy-injection amplitude, and `KFMAX` the highest forced wavenumber. The
+energy-injection amplitude, and `KFMAX` the highest forced wavenumber in units
+of $2\pi$ (at most two modes per direction are summed). The
 forcing routine runs every step, but with `EPSSTAR` = 0.0 (the default) its
 amplitude is exactly zero. Leave `EPSSTAR` = 0 for blade-vortex interaction runs.
 
@@ -246,7 +257,7 @@ Line 1 — `IMLSFORC IMLSSTRUC IMLSREF PREAD`
 | Parameter | Meaning |
 |-----------|---------|
 | `IMLSFORC` (`imlsfor`) | 1 = the immersed body forces the fluid (MLS direct forcing on). This is the switch that makes the body exist for the flow. |
-| `IMLSSTRUC` (`imlsstr`) | 1 = measure the surface loads on the body every substep (`mlsStruc_closed_rigid`); required for `fforce.out` data and non-zero surface loads in the VTK output. It does not make the body deformable: the motion is always the prescribed rigid translation. |
+| `IMLSSTRUC` (`imlsstr`) | 1 = measure the surface loads on the body once per time step, after the substep loop (`mlsStruc_closed_rigid`); required for `fforce.out` data and non-zero surface loads in the VTK output. It does not make the body deformable: the motion is always the prescribed rigid translation. |
 | `IMLSREF` | Scales the MLS force-transfer coefficient by (1 - 0.75 `IMLSREF`) in `CalcMLSForce.F90`; 0 in the provided configuration. |
 | `PREAD` | 1 = restore the body state from `contstr/str1_....dat` on restart, 0 = place the body from the GTS file and `spos.in`. |
 
@@ -264,7 +275,7 @@ Line 3 — `WCON WSCL SCLF RHOP`
 | Parameter | Meaning |
 |-----------|---------|
 | `WCON` | Width constant of the exponential weight function. |
-| `WSCL` | Scale of the MLS support domain (in grid spacings). |
+| `WSCL` | Half-width of the MLS weight function in each direction, in grid spacings. It must cover the support: at least 1.5 for `NEL` = 27 and 2.5 for `NEL` = 125. |
 | `SCLF` | Scale factor applied to the GTS geometry: all vertex coordinates are multiplied by `SCLF` when the body is read. The body size in simulation units is therefore the GTS extent times `SCLF`. |
 | `RHOP` | Read but not used by the current code (nominally the body-to-fluid density ratio; irrelevant for a body with prescribed motion). |
 
@@ -280,7 +291,7 @@ Line 5 — `GTSFX DATFX`
 | Parameter | Meaning |
 |-----------|---------|
 | `GTSFX` | Name of the GTS geometry file to read (default: `cylinder.gts`). |
-| `DATFX` | Suffix of the body checkpoint file used for restarts: `contstr/str1_00001_<DATFX>.dat`. |
+| `DATFX` | Suffix (up to five characters) of the body checkpoint file read when `PREAD` = 1: `contstr/str1_00001_<DATFX>.dat`. The code always writes the checkpoint with the suffix `resta`, so keep the default unless you rename the file. |
 
 ### `spos.in`
 
@@ -291,8 +302,10 @@ vortex, whose axis is initialized at (x, z) = (`XLEN`/3, `ZLEN`/2) = (1.0, 4.5).
 
 ### `ppart.in`
 
-Read by `ReadPpartInput.F90`; controls an optional point-particle (tracer)
-subsystem inherited from a bubbly-flow configuration of the code. It is
+Read by `ReadPpartInput.F90` (four label/value line pairs, in the order below);
+controls an optional point-particle subsystem inherited from a bubbly-flow
+configuration of the code. The particles respond to drag and fluid acceleration
+and do not act back on the flow (one-way coupling). The subsystem is
 disabled in the default configuration (`NPOINTPART` = 0) and was not used in
 the paper.
 
@@ -300,10 +313,10 @@ the paper.
 |-----------|---------|
 | `NPOINTPART` | Number of point particles; 0 disables the subsystem. |
 | `TIME ON` (`timeONp`) | Simulation time at which particles are released. |
-| `IRESETPART` | Particle-clock reset flag on restart. |
-| `TOUTPPART` | Time interval between particle-data outputs. |
-| `PART1/PART2` (`p1p2`) | Fraction of particles of type 1 vs type 2. |
-| `1/FROUDE` | Inverse Froude number (gravity scale) for the particle dynamics. |
+| `IRESETPART` | 1 = seed the particles at random positions in the seeding box. 0 is meant to continue from `outputdir/parthist.h5`, but the routine that reads it is never called. |
+| `TOUTPPART` | Time interval between particle-data outputs. The files are numbered by time/`TFRAME`, so set `TFRAME` no larger than `TOUTPPART` or they overwrite each other. |
+| `PART1/TOTAL` (`p1p2`) | Fraction of the particles that are of type 1; the rest are type 2. |
+| `1/FROUDE` | Inverse Froude number (gravity scale). It enters only the two-way coupling term, which is switched off in `partvel_explicit.F90`, so it has no effect. |
 | `PART1_DIAM`, `PART2_DIAM` | Particle diameters. |
 | `RHO_PART1/RHO_F`, `RHO_PART2/RHO_F` | Particle-to-fluid density ratios. |
 | `STOKESP1`, `STOKESP2` | Particle Stokes numbers. |
@@ -333,9 +346,9 @@ Provided geometries:
 
 | File | Size (vertices/edges/faces) | Description |
 |------|------------------------------|-------------|
-| `cylinder.gts` | 194,402 / 583,200 / 388,800 | The wire used in the paper: with `SCLF` = 10.0, a cylinder of diameter 0.1 and length 8.0 with its axis along z. |
-| `circularplate9000.gts` | 4,630 / 13,629 / 9,000 | A circular plate, provided as an alternative example geometry. |
-| `sphere.gts` | 162 / 480 / 320 | A coarse sphere, useful for quick tests. |
+| `cylinder.gts` | 194,402 / 583,200 / 388,800 | The wire: with `SCLF` = 10.0, a closed cylinder of diameter 0.1 and length 8.0 with its axis along z. The face count matches the paper. |
+| `circularplate9000.gts` | 4,630 / 13,629 / 9,000 | A circular plate of radius 1 (before scaling) in the x-y plane, provided as an alternative example geometry. It is an open surface, while the load measurement (`IMLSSTRUC` = 1) assumes a closed one. |
+| `sphere.gts` | 162 / 480 / 320 | A coarse sphere of radius 1 (before scaling), useful for quick tests. |
 
 On restarts the connectivity is always rebuilt from the GTS file; the node
 positions are taken from the GTS file and `spos.in` when `PREAD` = 0, or from
@@ -349,30 +362,35 @@ position.
 
 | File | Written | Contents |
 |------|---------|----------|
-| `dissipation.out` | Every `TPIN` after `TSTA` | time, mean dissipation rate, and the resolution indicator $k_{max}\eta$ (used to check grid adequacy). |
-| `rms_vel.out` | Every `TPIN` after `TSTA` | time and volume-integrated rms of $v_x$, $v_y$, $v_z$, and of the full velocity vector. |
-| `fforce.out` | Every substep, **only when `IMLSSTRUC` = 1** | time and the integrated x-direction pressure force on the body (summed over faces in a fixed z-band, see `TimeMarcher.F90`). |
+| `dissipation.out` | Every `TPIN` after `TSTA` | time, mean dissipation rate, and the resolution indicator $k_{max}\eta$ (used to check grid adequacy). $k_{max}$ is computed as $\pi$`N1M`, i.e. for a unit domain length; divide the printed value by `XLEN` for other domains. |
+| `rms_vel.out` | Every `TPIN` after `TSTA` | time and the square root of the volume integral of $v_x^2$, $v_y^2$, $v_z^2$, and of the squared velocity magnitude (not divided by the domain volume). |
+| `fforce.out` | Every time step, **only when `IMLSSTRUC` = 1** | time and the x-direction pressure force summed over the faces with 0.3 < z < 2.7. This band is hardcoded in `TimeMarcher.F90`; with the default inputs it covers only one end of the cylinder (which spans z = 0.5 to 8.5) and not the impact point at z = 4.5. |
 | `fforce_nor.out`, `viscf.out` | Never (the writes are disabled in `TimeMarcher.F90`) | Opened at startup but left empty by the current code. |
 | `Total_time.out` | At the end of the run | Total wall-clock time of the run in seconds. |
 
 ### Flow-field snapshots (`flowmov/`)
 
 When `MOVIE` = 1, `DumpMovieFiles.F90` writes `flowmov/ww_#####.h5` every
-`DUMPMOVIET` time units, containing a single dataset `ww` with the vorticity
-magnitude on the full grid (the velocity-snapshot blocks are disabled in the
-current code). The standalone utility `make_xmf.F` generates XDMF wrappers so
-these files can be opened in ParaView/VisIt.
+`DUMPMOVIET` time units, where `#####` is the time multiplied by 100. Each file
+contains a single dataset `ww` with the vorticity magnitude on the full grid (the
+velocity-snapshot blocks are disabled in the current code). The standalone
+utility `make_xmf.F`, run from the run directory, generates XDMF wrappers so
+these files can be opened in ParaView/VisIt. It replaces `continua_master.h5`
+with its own grid file. It also reads the second value line of `bou.in` into
+integers, so real entries such as `TPIN` = 1e-3 can stop it with a read error;
+read that line into a real variable if this happens.
 
 ### Body output (`vtkfiles/`)
 
-`write_to_vtk.F90` writes `vtkfiles/struc_#####_#####.vtk` at startup and every
-`TPIN` time units: the body mesh (points and triangles) with per-face load
+`write_to_vtk.F90` writes `vtkfiles/struc_00001_#####.vtk` at startup and every
+`TPIN` time units, where `#####` is the time multiplied by 1000: the body mesh (points and triangles) with per-face load
 components `Ex-For1/2/3` as cell data. The loads are non-zero only when
 `IMLSSTRUC` = 1.
 
 ### Continuation (checkpoint) files
 
-Written at the end of every successful run (`QuitRoutine`):
+Written only at the end of a successful run (by `QuitRoutine`, and by
+`continua_str1` for the body checkpoint); nothing is checkpointed during the run:
 
 | File | Contents |
 |------|----------|
@@ -381,15 +399,17 @@ Written at the end of every successful run (`QuitRoutine`):
 | `continua_qvort.h5`, `continua_enst.h5` | Q-criterion and vorticity-magnitude fields, for post-processing. |
 | `continua_grid.dat` | Grid dimensions and the final simulation time (plain text). |
 | `continua_bcoefs.h5` | Random-forcing coefficients (needed to continue runs with `EPSSTAR` > 0). |
-| `contstr/str1_00001_resta.dat` | Body node positions/velocities/accelerations (the body checkpoint; the suffix is `DATFX`). |
-| `stafield_data.h5`, `stafield_master.h5` | Accumulated statistics (written when statistics are active). |
+| `contstr/str1_00001_resta.dat` | Body node positions/velocities/accelerations (the body checkpoint; the suffix `resta` is hardcoded in `mkmov_str.F90`). |
+| `stafield_data.h5`, `stafield_master.h5` | Accumulated statistics: running sums of velocity, pressure, and their squares, and the number of samples (`averaging_time`). Always written; the sums are zero if no sample was taken after `TSTA`. |
 
 A restart run (`NREAD` = 1) needs `continua_grid.dat`, the four `continua_*.h5`
 field files, and `continua_bcoefs.h5` in the run directory; add
 `stafield_*.h5` when `STAREAD` = 1 and the body checkpoint when `PREAD` = 1.
-Restarting onto a finer grid is supported: `ReadInitCond.F90` interpolates the
-continuation fields trilinearly when the grid in `bou.in` is larger than the
-one in `continua_grid.dat`.
+Restarting onto a different grid is supported: `ReadInitCond.F90` interpolates
+the velocity fields trilinearly when the grid in `bou.in` differs from the one
+in `continua_grid.dat`. The new grid can have at most about twice the old
+resolution in each direction, and the pressure is not interpolated but starts
+from zero.
 
 ## Running a simulation
 
@@ -421,9 +441,10 @@ mpirun -np 420 ./boutnp
 ```
 
 `job.sbatch` is a Slurm template matching the default grid (10 nodes x 42
-tasks). The number of MPI ranks must not exceed min(`N2M`, `N3M`) — every rank
-needs at least one grid plane in the two distributed directions — and rank
-counts that divide `N2M` and `N3M` evenly give the best load balance.
+tasks). The number of MPI ranks must not exceed min(`N2M`, `N3M`/3): every rank
+needs at least one grid plane in y and three in z, the depth of the halo. The
+code itself only stops when a rank has no plane at all. Rank counts that divide
+`N2M` and `N3M` evenly give the best load balance.
 
 ### Termination
 
